@@ -2,7 +2,10 @@
 .venv/
 __pycache__/
 *.pyc
-data/
+data/*
+!data/.gitkeep
 .pytest_cache/
 *.egg-info/
 dist/
+monitor.py
+stock_analyzer_config.json
