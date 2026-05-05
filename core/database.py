@@ -1,6 +1,6 @@
 import sqlite3
 from pathlib import Path
-from datetime import datetime
+from datetime import datetime, timezone
 
 DB_PATH = Path("data/stock_agent.db")
 
@@ -59,7 +59,7 @@ def upsert_price(
     open_price: float | None,
     alert_count: int,
 ) -> None:
-    now = datetime.utcnow().isoformat()
+    now = datetime.now(timezone.utc).isoformat()
     with get_connection() as conn:
         conn.execute(
             """INSERT INTO prices (symbol, price, prev_price, open_price, alert_count, last_checked_at)
