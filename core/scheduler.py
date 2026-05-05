@@ -48,8 +48,8 @@ async def _morning_reset() -> None:
 
 def start_scheduler() -> None:
     settings = get_settings()
-    _scheduler.add_job(_scheduled_check, "interval", minutes=settings.check_interval_minutes, id="stock_check")
-    _scheduler.add_job(_morning_reset, "cron", hour=9, minute=0, id="morning_reset")
+    _scheduler.add_job(_scheduled_check, "interval", minutes=settings.check_interval_minutes, id="stock_check", replace_existing=True)
+    _scheduler.add_job(_morning_reset, "cron", hour=9, minute=0, id="morning_reset", replace_existing=True)
     _scheduler.start()
     print(f"[Scheduler] Started — checking every {settings.check_interval_minutes} min.")
 
