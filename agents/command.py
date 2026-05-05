@@ -57,12 +57,12 @@ def command_node(state: AgentState) -> dict:
         return {"response": "\n".join(lines)}
 
     if cmd == "/add" and arg:
-        return {"response": f"✅ To add <code>{arg}</code>, update STOCKS in your .env and restart the agent."}
+        return {"response": f"ℹ️ To add <code>{arg}</code>, update STOCKS in your .env file and restart the agent."}
 
     if cmd == "/remove" and arg:
-        return {"response": f"✅ To remove <code>{arg}</code>, update STOCKS in your .env and restart the agent."}
+        return {"response": f"ℹ️ To remove <code>{arg}</code>, update STOCKS in your .env file and restart the agent."}
 
     if cmd == "/check":
-        return {"response": "⏳ Triggering an immediate check — you'll receive alerts if anything significant is found."}
+        return {"response": "⏳ Check triggered — you'll receive alerts if anything significant is found."}
 
     return {"response": f"Unknown command: <code>{raw}</code>\n\nType /help for available commands."}

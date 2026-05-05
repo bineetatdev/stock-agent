@@ -51,3 +51,38 @@ async def test_webhook_dispatches_command(app):
 
     assert response.status_code == 200
     mock_reply.assert_called_once_with("123", "help text")
+
+
+async def test_webhook_rejects_invalid_secret(app):
+    from core.config import clear_settings_cache
+    import os
+    os.environ["TELEGRAM_WEBHOOK_SECRET"] = "correct-secret"
+    clear_settings_cache()
+    try:
+        payload = {"message": {"chat": {"id": "123"}, "text": "/help"}}
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+            response = await client.post(
+                "/telegram/webhook",
+                json=payload,
+                headers={"X-Telegram-Bot-Api-Secret-Token": "wrong-secret"},
+            )
+        assert response.status_code == 200
+        assert response.json() == {"ok": False}
+    finally:
+        del os.environ["TELEGRAM_WEBHOOK_SECRET"]
+        clear_settings_cache()
+
+
+async def test_webhook_check_triggers_scheduled_run(app):
+    payload = {"message": {"chat": {"id": "123"}, "text": "/check"}}
+    with patch("api.routes.webhook.run_scheduled_check") as mock_check, \
+         patch("api.routes.webhook._send_reply") as mock_reply, \
+         patch("api.routes.webhook.get_all_prices", return_value={}), \
+         patch("asyncio.to_thread", return_value=None) as mock_thread:
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+            response = await client.post("/telegram/webhook", json=payload)
+
+    assert response.status_code == 200
+    mock_reply.assert_called_once()
+    reply_text = mock_reply.call_args[0][1]
+    assert "check" in reply_text.lower() or "immediate" in reply_text.lower()

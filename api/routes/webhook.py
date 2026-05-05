@@ -1,7 +1,8 @@
+import asyncio
 import requests
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Header, Request
 from core.config import get_settings
-from agents.supervisor import run_command
+from agents.supervisor import run_command, run_scheduled_check
 from core.database import get_all_prices
 
 router = APIRouter()
@@ -21,13 +22,30 @@ def _send_reply(chat_id: str, text: str) -> None:
 
 
 @router.post("/telegram/webhook")
-async def telegram_webhook(request: Request):
+async def telegram_webhook(
+    request: Request,
+    x_telegram_bot_api_secret_token: str | None = Header(default=None),
+):
+    settings = get_settings()
+    if settings.telegram_webhook_secret and x_telegram_bot_api_secret_token != settings.telegram_webhook_secret:
+        return {"ok": False}
+
     body = await request.json()
     message = body.get("message", {})
     chat_id = str(message.get("chat", {}).get("id", ""))
     text = message.get("text", "").strip()
 
     if not text.startswith("/"):
+        return {"ok": True}
+
+    # /check triggers the full scheduled pipeline in a background thread so the
+    # webhook returns immediately; AlertAgent sends Telegram notifications directly.
+    if text.lower() == "/check" and chat_id:
+        _send_reply(chat_id, "⏳ Running immediate check — you'll receive alerts if anything significant is found.")
+        current_prices = get_all_prices()
+        asyncio.create_task(
+            asyncio.to_thread(run_scheduled_check, settings.stock_list, current_prices)
+        )
         return {"ok": True}
 
     current_prices = get_all_prices()

@@ -10,6 +10,7 @@ class Settings(BaseSettings):
     price_threshold_pct: float = 1.0
     check_interval_minutes: int = 15
     webhook_url: str = ""
+    telegram_webhook_secret: str = ""
 
     @property
     def stock_list(self) -> list[str]:

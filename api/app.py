@@ -16,7 +16,10 @@ def _register_webhook() -> None:
         return
     url = f"https://api.telegram.org/bot{settings.telegram_bot_token}/setWebhook"
     try:
-        resp = requests.post(url, json={"url": settings.webhook_url}, timeout=10)
+        payload: dict = {"url": settings.webhook_url}
+        if settings.telegram_webhook_secret:
+            payload["secret_token"] = settings.telegram_webhook_secret
+        resp = requests.post(url, json=payload, timeout=10)
         print(f"[App] Telegram webhook: {resp.json()}")
     except Exception as exc:
         print(f"[App] Webhook registration failed: {exc}")
