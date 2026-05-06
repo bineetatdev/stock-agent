@@ -30,7 +30,8 @@ def test_scheduled_run_stops_after_fetcher_when_no_significant_move():
 
 
 def test_command_run_invokes_command_node():
-    with patch("agents.supervisor.command_node", _node({"response": "Current prices: ..."})):
+    with patch("agents.supervisor.command_node", _node({"response": "Current prices: ..."})), \
+         patch("agents.supervisor.get_tracked_stocks", return_value=["POWERINDIA.NS"]):
         from agents.supervisor import run_command
         result = run_command(command="/status", chat_id="123", current_prices={})
 

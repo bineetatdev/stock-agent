@@ -1,7 +1,7 @@
 from datetime import datetime
 import pytz
 from agents.state import AgentState
-from core.database import get_recent_alerts, get_all_prices
+from core.database import get_recent_alerts, get_all_prices, add_tracked_stock, remove_tracked_stock
 
 IST = pytz.timezone("Asia/Kolkata")
 
@@ -57,10 +57,14 @@ def command_node(state: AgentState) -> dict:
         return {"response": "\n".join(lines)}
 
     if cmd == "/add" and arg:
-        return {"response": f"ℹ️ To add <code>{arg}</code>, update STOCKS in your .env file and restart the agent."}
+        add_tracked_stock(arg)
+        return {"response": f"✅ <code>{arg}</code> added to tracking. It will be included in the next scheduled check."}
 
     if cmd == "/remove" and arg:
-        return {"response": f"ℹ️ To remove <code>{arg}</code>, update STOCKS in your .env file and restart the agent."}
+        removed = remove_tracked_stock(arg)
+        if removed:
+            return {"response": f"✅ <code>{arg}</code> removed from tracking."}
+        return {"response": f"⚠️ <code>{arg}</code> is not in the tracking list."}
 
     if cmd == "/check":
         return {"response": "⏳ Check triggered — you'll receive alerts if anything significant is found."}

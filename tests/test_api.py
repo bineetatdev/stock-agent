@@ -75,10 +75,11 @@ async def test_webhook_rejects_invalid_secret(app):
 
 async def test_webhook_check_triggers_scheduled_run(app):
     payload = {"message": {"chat": {"id": "123"}, "text": "/check"}}
-    with patch("api.routes.webhook.run_scheduled_check") as mock_check, \
+    with patch("api.routes.webhook.run_scheduled_check"), \
          patch("api.routes.webhook._send_reply") as mock_reply, \
          patch("api.routes.webhook.get_all_prices", return_value={}), \
-         patch("asyncio.to_thread", return_value=None) as mock_thread:
+         patch("api.routes.webhook.get_tracked_stocks", return_value=["POWERINDIA.NS"]), \
+         patch("asyncio.to_thread", return_value=None):
         async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
             response = await client.post("/telegram/webhook", json=payload)
 

@@ -91,3 +91,39 @@ def get_all_prices() -> dict[str, dict]:
 def reset_daily_stats() -> None:
     with get_connection() as conn:
         conn.execute("UPDATE prices SET open_price = NULL, alert_count = 0")
+
+
+def init_tracked_stocks(seed: list[str]) -> None:
+    with get_connection() as conn:
+        conn.execute(
+            "CREATE TABLE IF NOT EXISTS tracked_stocks (symbol TEXT PRIMARY KEY)"
+        )
+        count = conn.execute("SELECT COUNT(*) FROM tracked_stocks").fetchone()[0]
+        if count == 0:
+            conn.executemany(
+                "INSERT OR IGNORE INTO tracked_stocks (symbol) VALUES (?)",
+                [(s,) for s in seed],
+            )
+
+
+def get_tracked_stocks() -> list[str]:
+    with get_connection() as conn:
+        rows = conn.execute(
+            "SELECT symbol FROM tracked_stocks ORDER BY symbol"
+        ).fetchall()
+    return [r["symbol"] for r in rows]
+
+
+def add_tracked_stock(symbol: str) -> None:
+    with get_connection() as conn:
+        conn.execute(
+            "INSERT OR IGNORE INTO tracked_stocks (symbol) VALUES (?)", (symbol,)
+        )
+
+
+def remove_tracked_stock(symbol: str) -> bool:
+    with get_connection() as conn:
+        cur = conn.execute(
+            "DELETE FROM tracked_stocks WHERE symbol = ?", (symbol,)
+        )
+        return cur.rowcount > 0

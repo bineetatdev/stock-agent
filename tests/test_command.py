@@ -24,16 +24,30 @@ def test_status_command_returns_prices():
     assert "8,420" in result["response"]
 
 
-def test_add_command_returns_confirmation_with_symbol():
+def test_add_command_writes_to_db_and_confirms():
     from agents.command import command_node
-    result = command_node(cmd_state("/add SBIN.NS"))
+    with patch("agents.command.add_tracked_stock") as mock_add:
+        result = command_node(cmd_state("/add SBIN.NS"))
+    mock_add.assert_called_once_with("SBIN.NS")
     assert "SBIN.NS" in result["response"]
+    assert "✅" in result["response"]
 
 
-def test_remove_command_returns_confirmation_with_symbol():
+def test_remove_command_writes_to_db_and_confirms():
     from agents.command import command_node
-    result = command_node(cmd_state("/remove INDIGO.NS"))
+    with patch("agents.command.remove_tracked_stock", return_value=True) as mock_remove:
+        result = command_node(cmd_state("/remove INDIGO.NS"))
+    mock_remove.assert_called_once_with("INDIGO.NS")
     assert "INDIGO.NS" in result["response"]
+    assert "✅" in result["response"]
+
+
+def test_remove_command_warns_when_symbol_not_tracked():
+    from agents.command import command_node
+    with patch("agents.command.remove_tracked_stock", return_value=False):
+        result = command_node(cmd_state("/remove UNKNOWN.NS"))
+    assert "UNKNOWN.NS" in result["response"]
+    assert "⚠️" in result["response"]
 
 
 def test_unknown_command_returns_help_hint():

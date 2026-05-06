@@ -3,7 +3,7 @@ import requests
 from fastapi import APIRouter, Header, Request
 from core.config import get_settings
 from agents.supervisor import run_command, run_scheduled_check
-from core.database import get_all_prices
+from core.database import get_all_prices, get_tracked_stocks
 
 router = APIRouter()
 
@@ -44,7 +44,7 @@ async def telegram_webhook(
         _send_reply(chat_id, "⏳ Running immediate check — you'll receive alerts if anything significant is found.")
         current_prices = get_all_prices()
         asyncio.create_task(
-            asyncio.to_thread(run_scheduled_check, settings.stock_list, current_prices)
+            asyncio.to_thread(run_scheduled_check, get_tracked_stocks(), current_prices)
         )
         return {"ok": True}
 

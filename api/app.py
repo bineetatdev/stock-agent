@@ -5,7 +5,7 @@ from fastapi.staticfiles import StaticFiles
 from api.routes.status import router as status_router
 from api.routes.webhook import router as webhook_router
 from api.routes.dashboard import router as dashboard_router
-from core.database import init_db
+from core.database import init_db, init_tracked_stocks
 from core.config import get_settings
 
 
@@ -28,6 +28,7 @@ def _register_webhook() -> None:
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     init_db()
+    init_tracked_stocks(get_settings().stock_list)
     _register_webhook()
     from core.scheduler import start_scheduler
     start_scheduler()

@@ -8,6 +8,7 @@ from agents.analyzer import analyzer_node
 from agents.alert import alert_node
 from agents.command import command_node
 from core.config import get_settings
+from core.database import get_tracked_stocks
 
 
 def _route_after_fetcher(state: AgentState) -> str:
@@ -67,7 +68,7 @@ def run_scheduled_check(stocks: list[str], prev_prices: dict) -> dict:
 def run_command(command: str, chat_id: str, current_prices: dict) -> dict:
     graph = _build_command_graph()
     initial: AgentState = {
-        "stocks": get_settings().stock_list,
+        "stocks": get_tracked_stocks(),
         "prices": current_prices,
         "news": {},
         "analysis": {},

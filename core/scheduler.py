@@ -2,7 +2,7 @@ from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from datetime import datetime
 import pytz
 from core.config import get_settings
-from core.database import get_all_prices, upsert_price, reset_daily_stats
+from core.database import get_all_prices, upsert_price, reset_daily_stats, get_tracked_stocks
 
 IST = pytz.timezone("Asia/Kolkata")
 _scheduler = AsyncIOScheduler(timezone=IST)
@@ -23,11 +23,11 @@ async def _scheduled_check() -> None:
         return
 
     from agents.supervisor import run_scheduled_check
-    settings = get_settings()
+    stocks = get_tracked_stocks()
     prev_prices = get_all_prices()
-    print(f"[Scheduler] Checking {settings.stock_list}")
+    print(f"[Scheduler] Checking {stocks}")
 
-    result = run_scheduled_check(stocks=settings.stock_list, prev_prices=prev_prices)
+    result = run_scheduled_check(stocks=stocks, prev_prices=prev_prices)
 
     for symbol, data in result["prices"].items():
         prev_alert_count = prev_prices.get(symbol, {}).get("alert_count", 0)

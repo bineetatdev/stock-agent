@@ -7,6 +7,7 @@ def tmp_db(tmp_path, monkeypatch):
     import core.database as db_module
     monkeypatch.setattr(db_module, "DB_PATH", tmp_path / "test.db")
     db_module.init_db()
+    db_module.init_tracked_stocks(["POWERINDIA.NS", "INDIGO.NS"])
     return db_module
 
 
@@ -51,3 +52,27 @@ def test_reset_daily_stats(tmp_db):
     prices = tmp_db.get_all_prices()
     assert prices["GMRINFRA.NS"]["open_price"] is None
     assert prices["GMRINFRA.NS"]["alert_count"] == 0
+
+
+def test_tracked_stocks_seed_and_add_remove(tmp_db):
+    stocks = tmp_db.get_tracked_stocks()
+    assert "POWERINDIA.NS" in stocks
+    assert "INDIGO.NS" in stocks
+
+    tmp_db.add_tracked_stock("SBIN.NS")
+    assert "SBIN.NS" in tmp_db.get_tracked_stocks()
+
+    removed = tmp_db.remove_tracked_stock("SBIN.NS")
+    assert removed is True
+    assert "SBIN.NS" not in tmp_db.get_tracked_stocks()
+
+
+def test_remove_nonexistent_stock_returns_false(tmp_db):
+    assert tmp_db.remove_tracked_stock("NOTREAL.NS") is False
+
+
+def test_init_tracked_stocks_does_not_overwrite_on_restart(tmp_db):
+    tmp_db.add_tracked_stock("SBIN.NS")
+    tmp_db.init_tracked_stocks(["POWERINDIA.NS"])  # re-init with different seed
+    stocks = tmp_db.get_tracked_stocks()
+    assert "SBIN.NS" in stocks  # user-added stock preserved
