@@ -21,7 +21,11 @@ def fetcher_node(state: AgentState) -> dict:
     for symbol in state["stocks"]:
         try:
             ticker = yf.Ticker(symbol)
-            price: float = ticker.fast_info.last_price
+            hist = ticker.history(period="1d")
+            if not hist.empty:
+                price = float(hist["Close"].iloc[-1])
+            else:
+                price = float(ticker.fast_info.last_price)
             time.sleep(1)
         except Exception as exc:
             print(f"[FetcherAgent] Error fetching {symbol}: {exc}")

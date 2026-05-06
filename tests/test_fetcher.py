@@ -1,12 +1,16 @@
+import pandas as pd
 from unittest.mock import patch, MagicMock
 from tests.conftest import make_state
 
 
-def test_fetcher_populates_prices():
-    mock_ticker = MagicMock()
-    mock_ticker.fast_info.last_price = 8420.0
+def _mock_ticker(price: float) -> MagicMock:
+    mock = MagicMock()
+    mock.history.return_value = pd.DataFrame({"Close": [price]})
+    return mock
 
-    with patch("agents.fetcher.yf.Ticker", return_value=mock_ticker):
+
+def test_fetcher_populates_prices():
+    with patch("agents.fetcher.yf.Ticker", return_value=_mock_ticker(8420.0)):
         from agents.fetcher import fetcher_node
         result = fetcher_node(make_state())
 
@@ -15,14 +19,11 @@ def test_fetcher_populates_prices():
 
 
 def test_fetcher_calculates_pct_change():
-    mock_ticker = MagicMock()
-    mock_ticker.fast_info.last_price = 8420.0
-
     state = make_state(prices={
         "POWERINDIA.NS": {"price": 8320.0, "prev_price": None, "pct_change": 0.0, "name": "Hitachi Energy"}
     })
 
-    with patch("agents.fetcher.yf.Ticker", return_value=mock_ticker):
+    with patch("agents.fetcher.yf.Ticker", return_value=_mock_ticker(8420.0)):
         from agents.fetcher import fetcher_node
         result = fetcher_node(state)
 
@@ -36,3 +37,15 @@ def test_fetcher_handles_yfinance_error():
         result = fetcher_node(make_state())
 
     assert result["prices"] == {}
+
+
+def test_fetcher_falls_back_to_fast_info_when_history_empty():
+    mock = MagicMock()
+    mock.history.return_value = pd.DataFrame()  # empty — triggers fallback
+    mock.fast_info.last_price = 8420.0
+
+    with patch("agents.fetcher.yf.Ticker", return_value=mock):
+        from agents.fetcher import fetcher_node
+        result = fetcher_node(make_state())
+
+    assert result["prices"]["POWERINDIA.NS"]["price"] == 8420.0
