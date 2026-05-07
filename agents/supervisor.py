@@ -13,9 +13,11 @@ from core.database import get_tracked_stocks
 
 def _route_after_fetcher(state: AgentState) -> str:
     threshold_pct = get_settings().price_threshold_pct
-    for data in state["prices"].values():
+    for symbol, data in state["prices"].items():
         if abs(data.get("pct_change", 0)) >= threshold_pct:
+            print(f"[Supervisor] {symbol} crossed {threshold_pct}% threshold → news/analysis")
             return "news"
+    print(f"[Supervisor] No stock crossed {threshold_pct}% threshold — quiet check done")
     return END
 
 

@@ -21,7 +21,9 @@ def fetcher_node(state: AgentState) -> dict:
     for symbol in state["stocks"]:
         try:
             ticker = yf.Ticker(symbol)
-            hist = ticker.history(period="1d")
+            # interval="1m" gives live intraday prices; period="1d" alone returns
+            # only the previous session's daily candle, which never changes intraday.
+            hist = ticker.history(period="1d", interval="1m")
             if not hist.empty:
                 price = float(hist["Close"].iloc[-1])
             else:
@@ -33,6 +35,11 @@ def fetcher_node(state: AgentState) -> dict:
 
         prev = prev_prices.get(symbol, {}).get("price")
         pct_change = ((price - prev) / prev * 100) if prev else 0.0
+
+        if prev:
+            print(f"[FetcherAgent] {symbol}: ₹{price:.2f} ({pct_change:+.2f}% | prev ₹{prev:.2f})")
+        else:
+            print(f"[FetcherAgent] {symbol}: ₹{price:.2f} (no prev price yet)")
 
         new_prices[symbol] = {
             "price": price,

@@ -38,6 +38,8 @@ def analyzer_node(state: AgentState) -> dict:
         try:
             response = llm.invoke(prompt)
             analysis[symbol] = response.content
+            verdict = "ALERT" if "VERDICT: ALERT" in response.content else "IGNORE"
+            print(f"[AnalysisAgent] {symbol}: VERDICT {verdict}")
         except Exception as exc:
             print(f"[AnalysisAgent] Groq error for {symbol}: {exc}")
             analysis[symbol] = f"Analysis unavailable due to error. VERDICT: ALERT"
